@@ -5,6 +5,14 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- Installing the theme no longer undoes a site's editor settings. The
+  standard TinyMCE toolbar, menubar and plugins are written the first time
+  only; after that a reinstall leaves what the admin built in the toolbar
+  builder. Other Settings is merged into, not replaced, so the plugins that
+  DocentIMS.ActionItems and DocentIMS.TinyMCEModifications register (both
+  activated before the theme) are kept, and Print/Save stays on the newer
+  script when DocentIMS.TinyMCEModifications provides it. [docentims]
+
 - The title bar on add and edit forms keeps its own style (Inter, 1.05rem,
   regular, the logo's brown) on a site whose Style Settings set every
   content ``h1`` to 32px bold: ``add_form.css`` now says it from inside
