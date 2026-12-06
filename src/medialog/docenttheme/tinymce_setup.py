@@ -9,6 +9,13 @@ accordion), then applies a standard editor preset. ``apply_preset`` coerces
 each value to the record's actual field type, so it stays valid regardless
 of which schema is installed. Safe to run repeatedly.
 
+The preset is written ONCE per site. The theme is the last add-on a build
+activates, and it is also what runs again when somebody reinstalls it, so
+an unconditional write here undid whatever the admin had built in the
+drag-and-drop toolbar builder and whatever other add-ons had registered.
+After the first install the toolbar, menubar and plugins are the site's
+own, and Other Settings is only ever merged into - never replaced.
+
 We deliberately rebind only the fields this preset writes, rather than
 calling registry.registerInterface(ITinyMCESchema). A full-schema refresh
 iterates every field in the schema and can trip on the persistent-field
@@ -50,14 +57,13 @@ EXTRAS_URL = "/++plone++medialog.docenttheme/tiny-extras.js"
 # mentions_autocomplete", and typing @ offered nobody.
 MENTIONS_URL = "/++plone++DocentIMS.ActionItems/tiny_mce/plugins/mentions.js"
 
-# No "plugins" key here on purpose - that would override the checkbox
-# selection above. External plugins load via "external_plugins".
-OTHER_SETTINGS = {
-    "external_plugins": {
-        "DocentIMS_Mentions": MENTIONS_URL,
-        "docentextras": EXTRAS_URL,
-    }
-}
+# Set once the preset has been written, so it is never written again.
+PRESET_APPLIED = "medialog.docenttheme.tinymce_preset_applied"
+
+# The toolbar-builder bundle upgrades.register_builder_bundle registers on
+# install. A site that has it had this theme installed before the flag
+# above existed, so it counts as already set up.
+BUILDER_BUNDLE_RECORD = "plone.bundles/docenttheme-tinymce-builder.jscompilation"
 
 MANAGED_FIELDS = ("menubar", "toolbar", "plugins", "other_settings")
 
@@ -90,7 +96,7 @@ def fix_mentions_plugin(registry):
     """Point the @-mention dropdown at the plugin that still exists.
 
     Existing sites carry the external_plugins map in their own registry,
-    so changing OTHER_SETTINGS above only helps a fresh install. This
+    so changing MENTIONS_URL above only helps a fresh install. This
     rewrites what is already there: it drops the dead
     "mentions_autocomplete" entry, which pointed into a package that had
     left the build, and adds
@@ -178,16 +184,82 @@ def _write(registry, name, value):
 
 
 def apply_preset(registry):
-    """Write the standardised TinyMCE preset values."""
+    """Write the standard toolbar, menubar and plugins.
+
+    Other Settings is not part of it: see merge_external_plugins.
+    """
     _write(registry, "plone.menubar", MENUBAR)
     _write(registry, "plone.toolbar", TOOLBAR)
     _write(registry, "plone.plugins", list(PLUGINS))
-    _write(registry, "plone.other_settings", json.dumps(OTHER_SETTINGS))
     logger.info("TinyMCE standardised preset applied.")
 
 
-def configure_tinymce(context=None):
-    """Repair drift on the managed fields, then apply the preset. Idempotent."""
-    registry = getUtility(IRegistry)
+def merge_external_plugins(registry):
+    """Add this theme's external plugins to Other Settings, keeping the rest.
+
+    Other add-ons register their plugins in the same map (the Tasks add-on
+    its Create AI button, DocentIMS.TinyMCEModifications its own Print/Save
+    script) and they are activated before the theme, so replacing the record
+    dropped theirs. This only adds:
+
+    * the @-mention plugin, always at the URL that exists;
+    * Print/Save, unless something already provides ``docentextras`` -
+      DocentIMS.TinyMCEModifications ships the newer copy of that script
+      and must not be pointed back at this one.
+    """
+    rec = registry.records.get("plone.other_settings")
+    if rec is None:
+        return
+    try:
+        data = json.loads(rec.value or "{}")
+    except (ValueError, TypeError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    ext = data.get("external_plugins")
+    if not isinstance(ext, dict):
+        ext = {}
+    ext["DocentIMS_Mentions"] = MENTIONS_URL
+    ext.setdefault("docentextras", EXTRAS_URL)
+    data["external_plugins"] = ext
+    new_value = json.dumps(data)
+    if new_value != rec.value:
+        registry["plone.other_settings"] = new_value
+        logger.info("Merged the theme's external plugins into Other Settings.")
+
+
+def preset_already_applied(registry):
+    """Has this site had its editor set up by the theme before?"""
+    return (PRESET_APPLIED in registry.records
+            or BUILDER_BUNDLE_RECORD in registry.records)
+
+
+def mark_preset_applied(registry):
+    """Remember that the preset was written, so a reinstall leaves it be."""
+    if PRESET_APPLIED in registry.records:
+        return
+    try:
+        from plone.registry import field
+        from plone.registry import Record
+        registry.records[PRESET_APPLIED] = Record(
+            field.Bool(title=u"Docent theme: editor preset applied"), True)
+    except Exception as e:
+        logger.warning("Could not record that the preset was applied: %s", e)
+
+
+def configure_tinymce(context=None, registry=None):
+    """Repair drift, apply the preset the first time only, merge plugins.
+
+    Idempotent. On a site the theme has already set up, the toolbar,
+    menubar and plugins are left exactly as the admin has them.
+    """
+    if registry is None:
+        registry = getUtility(IRegistry)
     repair_registry_fields(registry)
-    apply_preset(registry)
+    if preset_already_applied(registry):
+        logger.info("TinyMCE preset already applied once; "
+                    "toolbar, menubar and plugins left as they are.")
+    else:
+        apply_preset(registry)
+    mark_preset_applied(registry)
+    merge_external_plugins(registry)

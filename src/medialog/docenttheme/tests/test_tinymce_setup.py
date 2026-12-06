@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""What fix_mentions_plugin does to a site's existing editor settings.
+"""What the theme does to a site's existing editor settings.
 
 No Plone layer: the function only reads and writes one registry record,
 so a dict standing in for the registry exercises the whole of it and the
@@ -80,6 +80,97 @@ class TestFixMentionsPlugin(unittest.TestCase):
         fix_mentions_plugin(registry)
         self.assertEqual(registry.plugins(),
                          {'DocentIMS_Mentions': MENTIONS_URL})
+
+
+class TestThemeInstallKeepsEditorSettings(unittest.TestCase):
+    """Installing the theme must not undo what a site already has.
+
+    The build activates the theme last, and a reinstall runs the same
+    code, so anything it writes unconditionally replaces the toolbar an
+    admin built and the plugins other add-ons registered.
+    """
+
+    CUSTOM_TOOLBAR = 'undo redo | bold | DocentIMS_CreateAI_btn'
+
+    def _site(self, other_settings='{}', toolbar=None, installed_before=False):
+        from medialog.docenttheme import tinymce_setup
+        registry = FakeRegistry(other_settings)
+        registry.records['plone.toolbar'] = FakeRecord(
+            toolbar or self.CUSTOM_TOOLBAR)
+        registry.records['plone.menubar'] = FakeRecord('edit')
+        registry.records['plone.plugins'] = FakeRecord(['code'])
+        if installed_before:
+            registry.records[tinymce_setup.BUILDER_BUNDLE_RECORD] = FakeRecord(
+                '++plone++medialog.docenttheme/builder.js')
+        return registry
+
+    def _configure(self, registry):
+        from medialog.docenttheme import tinymce_setup
+        tinymce_setup.repair_registry_fields = lambda registry: None
+        tinymce_setup.configure_tinymce(registry=registry)
+
+    def setUp(self):
+        from medialog.docenttheme import tinymce_setup
+        self._repair = tinymce_setup.repair_registry_fields
+
+    def tearDown(self):
+        from medialog.docenttheme import tinymce_setup
+        tinymce_setup.repair_registry_fields = self._repair
+
+    def test_a_new_site_gets_the_standard_toolbar(self):
+        from medialog.docenttheme.tinymce_setup import TOOLBAR
+        registry = self._site()
+        self._configure(registry)
+        self.assertEqual(registry['plone.toolbar'], TOOLBAR)
+
+    def test_a_reinstall_keeps_the_toolbar_menubar_and_plugins(self):
+        registry = self._site()
+        self._configure(registry)          # first install: the preset
+        registry['plone.toolbar'] = self.CUSTOM_TOOLBAR   # admin drags
+        registry['plone.menubar'] = 'edit view'
+        registry['plone.plugins'] = ['code', 'accordion']
+        self._configure(registry)          # reinstall
+        self.assertEqual(registry['plone.toolbar'], self.CUSTOM_TOOLBAR)
+        self.assertEqual(registry['plone.menubar'], 'edit view')
+        self.assertEqual(registry['plone.plugins'], ['code', 'accordion'])
+
+    def test_a_site_installed_before_this_change_keeps_its_toolbar(self):
+        # No flag on it yet - it is recognised by the builder bundle the
+        # theme registered when it was first installed.
+        registry = self._site(installed_before=True)
+        self._configure(registry)
+        self.assertEqual(registry['plone.toolbar'], self.CUSTOM_TOOLBAR)
+
+    def test_other_add_ons_plugins_survive_the_install(self):
+        registry = self._site(json.dumps({
+            'external_plugins': {
+                'DocentIMS_CreateAI':
+                    '/++plone++DocentIMS.ActionItems/tiny_mce/plugins/index.js',
+            },
+            'browser_spellcheck': True,
+        }))
+        self._configure(registry)
+        data = json.loads(registry['plone.other_settings'])
+        self.assertTrue(data['browser_spellcheck'])
+        self.assertEqual(
+            data['external_plugins']['DocentIMS_CreateAI'],
+            '/++plone++DocentIMS.ActionItems/tiny_mce/plugins/index.js')
+        self.assertEqual(data['external_plugins']['DocentIMS_Mentions'],
+                         MENTIONS_URL)
+        self.assertEqual(data['external_plugins']['docentextras'], EXTRAS_URL)
+
+    def test_print_save_stays_with_the_add_on_that_already_provides_it(self):
+        theirs = '/++plone++DocentIMS.TinyMCEModifications/tiny-extras.js'
+        registry = self._site(json.dumps(
+            {'external_plugins': {'docentextras': theirs}}))
+        self._configure(registry)
+        self.assertEqual(registry.plugins()['docentextras'], theirs)
+
+    def test_other_settings_that_is_not_json_is_replaced_not_fatal(self):
+        registry = self._site('not json at all')
+        self._configure(registry)
+        self.assertEqual(registry.plugins(), {
+            'DocentIMS_Mentions': MENTIONS_URL, 'docentextras': EXTRAS_URL})
 
 
 class TestCssVersionParameter(unittest.TestCase):
