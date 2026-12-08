@@ -5,6 +5,11 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- Text colour and Font are on the editor toolbar, so the Docent colours
+  and Inter can be picked. New sites get them in the standard toolbar;
+  existing sites run the upgrade step (profile 1007), which adds the two
+  buttons and moves nothing else. [docentims]
+
 - The editor is Docent throughout, not only its typing area. The colour
   picker offers the theme's colours, the font list offers Inter, and the
   Styles pulldown lists named styles (with two new ones, Highlight and
