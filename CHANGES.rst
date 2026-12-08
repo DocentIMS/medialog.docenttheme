@@ -5,6 +5,8 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- The footer's copyright line says 2027.
+
 - Installing the theme no longer undoes a site's editor settings. The
   standard TinyMCE toolbar, menubar and plugins are written the first time
   only; after that a reinstall leaves what the admin built in the toolbar
