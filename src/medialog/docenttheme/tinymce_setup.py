@@ -67,6 +67,74 @@ BUILDER_BUNDLE_RECORD = "plone.bundles/docenttheme-tinymce-builder.jscompilation
 
 MANAGED_FIELDS = ("menubar", "toolbar", "plugins", "other_settings")
 
+# ---------------------------------------------------------------------------
+# The Docent look inside the editor's own pickers.
+#
+# TinyMCE's colour picker, font list and Styles pulldown know nothing about
+# the Docent theme unless they are told: out of the box they offer TinyMCE's
+# stock 22 colours and stock fonts, and Plone adds every class it finds in
+# tinymce-formats.css to the Styles pulldown under its raw selector
+# ("p.highlight-paragraph", "table.listing"). The values below are the
+# theme's, by name; tests/test_tinymce_setup.py checks every colour against
+# the --docent-* tokens in theme/styles/theme.css so the two cannot drift.
+
+# (hex without #, the name the picker's tooltip shows). Text colours first,
+# then the pale ones meant for a highlight behind text.
+DOCENT_COLORS = (
+    ("64041F", "Docent maroon"),
+    ("1F5F6E", "Docent teal"),
+    ("3A9FB5", "Bright teal"),
+    ("17505D", "Dark teal"),
+    ("212529", "Text"),
+    ("7A736C", "Muted text"),
+    ("2F9E57", "Green"),
+    ("BC8D0D", "Amber"),
+    ("D23B3B", "Red"),
+    ("FFFFFF", "White"),
+    ("FBF4F6", "Pale maroon"),
+    ("EAF4F6", "Pale teal"),
+    ("E5F5EC", "Pale green"),
+    ("FBF3DC", "Pale amber"),
+    ("FDE8E8", "Pale red"),
+    ("F9F2E8", "Cream"),
+    ("F6F2EC", "Warm white"),
+    ("EFEDE9", "Page grey"),
+    ("DFD9D1", "Border"),
+    ("C9BFB4", "Strong border"),
+)
+
+# The one font the site uses. The typing area already forces Inter on
+# everything but code, so any other entry here would be a choice that does
+# nothing while typing and breaks the page's look once saved.
+DOCENT_FONTS = (
+    "Inter=Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
+)
+
+# Plone imports every class in a stylesheet whose name contains this text
+# into the Styles pulldown, raw selector as the label. Pointing the filter
+# at a name no stylesheet has leaves the pulldown with only the named
+# styles below and the ones in Site Setup > TinyMCE.
+NO_IMPORTED_STYLES = "docent-no-imported-styles"
+
+# Keys merged into Other Settings (Plone applies that JSON to the editor
+# config last). Only ever added: a key a site already has is its own.
+DOCENT_EDITOR_SETTINGS = {
+    "color_map": [part for pair in DOCENT_COLORS for part in pair],
+    "color_cols": 5,
+    "font_family_formats": DOCENT_FONTS,
+    "importcss_file_filter": NO_IMPORTED_STYLES,
+}
+
+# Named styles for the Styles pulldown: format id -> TinyMCE format, and
+# the "Title|format id" line that lists it. The classes are styled in
+# theme.css ("Docent styles in page text"), for the editor and the page.
+DOCENT_FORMATS = {
+    "docenthighlight": {"inline": "span", "classes": "highlight-inline"},
+    "docentcallout": {"selector": "p", "classes": "highlight-paragraph"},
+}
+DOCENT_INLINE_STYLES = ("Highlight|docenthighlight",)
+DOCENT_BLOCK_STYLES = ("Callout box|docentcallout",)
+
 
 def add_extras_plugin(registry):
     """Merge the docentextras external plugin into the existing other_settings.
@@ -228,6 +296,73 @@ def merge_external_plugins(registry):
         logger.info("Merged the theme's external plugins into Other Settings.")
 
 
+def _other_settings(registry):
+    rec = registry.records.get("plone.other_settings")
+    if rec is None:
+        return None, None
+    try:
+        data = json.loads(rec.value or "{}")
+    except (ValueError, TypeError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    return rec, data
+
+
+def _add_lines(registry, name, lines):
+    """Append "Title|format" lines to a list record, skipping known formats."""
+    rec = registry.records.get(name)
+    if rec is None:
+        return
+    current = list(rec.value or [])
+    known = {line.split("|")[1].strip()
+             for line in current if line.count("|") >= 1}
+    added = [line for line in lines if line.split("|")[1] not in known]
+    if added:
+        try:
+            registry[name] = current + added
+        except Exception as e:
+            logger.warning("Skipped adding Docent styles to %s: %s", name, e)
+
+
+def apply_docent_look(registry):
+    """Give the editor's pickers the Docent colours, font and styles.
+
+    Adds, never replaces: a colour list, font list or import filter a site
+    already has in Other Settings stays, and so does every style already
+    listed. Safe to run on every install.
+    """
+    rec, data = _other_settings(registry)
+    if rec is not None:
+        changed = False
+        for key, value in DOCENT_EDITOR_SETTINGS.items():
+            if key not in data:
+                data[key] = value
+                changed = True
+        if changed:
+            registry["plone.other_settings"] = json.dumps(data)
+            logger.info("Docent colours, font and style list added to the "
+                        "editor's Other Settings.")
+
+    frec = registry.records.get("plone.formats")
+    if frec is not None:
+        try:
+            formats = json.loads(frec.value or "{}")
+        except (ValueError, TypeError):
+            formats = None
+        if isinstance(formats, dict):
+            missing = {k: v for k, v in DOCENT_FORMATS.items()
+                       if k not in formats}
+            if missing:
+                formats.update(missing)
+                try:
+                    registry["plone.formats"] = json.dumps(formats, indent=4)
+                except Exception as e:
+                    logger.warning("Skipped adding Docent formats: %s", e)
+    _add_lines(registry, "plone.inline_styles", DOCENT_INLINE_STYLES)
+    _add_lines(registry, "plone.block_styles", DOCENT_BLOCK_STYLES)
+
+
 def preset_already_applied(registry):
     """Has this site had its editor set up by the theme before?"""
     return (PRESET_APPLIED in registry.records
@@ -248,7 +383,8 @@ def mark_preset_applied(registry):
 
 
 def configure_tinymce(context=None, registry=None):
-    """Repair drift, apply the preset the first time only, merge plugins.
+    """Repair drift, apply the preset the first time only, merge plugins,
+    and give the editor's pickers the Docent colours, font and styles.
 
     Idempotent. On a site the theme has already set up, the toolbar,
     menubar and plugins are left exactly as the admin has them.
@@ -263,3 +399,4 @@ def configure_tinymce(context=None, registry=None):
         apply_preset(registry)
     mark_preset_applied(registry)
     merge_external_plugins(registry)
+    apply_docent_look(registry)
