@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from medialog.docenttheme.tinymce_setup import add_extras_plugin
+from medialog.docenttheme.tinymce_setup import apply_docent_look
 from medialog.docenttheme.tinymce_setup import fix_mentions_plugin
 from medialog.docenttheme.tinymce_setup import configure_tinymce
 from plone.registry.interfaces import IRegistry
@@ -97,3 +98,14 @@ def upgrade_css_version_1005(setup_context):
     """
     registry = getUtility(IRegistry)
     add_css_version_parameter(registry)
+
+
+def upgrade_docent_editor_1006(setup_context):
+    """The editor's colour picker, font list and Styles pulldown go Docent.
+
+    Until now only the typing area followed the theme; the pickers still
+    offered TinyMCE's stock colours and fonts, and the Styles pulldown
+    listed raw class names. Adds to the site's settings, replaces nothing.
+    """
+    registry = getUtility(IRegistry)
+    apply_docent_look(registry)

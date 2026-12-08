@@ -5,6 +5,17 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- The editor is Docent throughout, not only its typing area. The colour
+  picker offers the theme's colours, the font list offers Inter, and the
+  Styles pulldown lists named styles (with two new ones, Highlight and
+  Callout box) in place of raw class names such as ``p.highlight-paragraph``.
+  Headings, table heading rows and table cells in page text are styled by
+  one set of rules in ``theme.css`` for the typing area and the finished
+  page, so what is typed is what is published; a heading inside the text
+  now sits below the page title (26px down to 13px) instead of at the
+  banner size. Existing sites: run the upgrade step (profile 1006). It adds
+  to the editor settings and replaces nothing. [docentims]
+
 - The footer's copyright line says 2027.
 
 - Installing the theme no longer undoes a site's editor settings. The

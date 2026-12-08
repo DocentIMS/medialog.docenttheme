@@ -232,3 +232,101 @@ class TestCssVersionParameter(unittest.TestCase):
             self.assertNotEqual(view(), before)
         finally:
             os.utime(target, None)
+
+
+class TestDocentLookInTheEditor(unittest.TestCase):
+    """The editor's pickers and Styles pulldown carry the Docent theme."""
+
+    def _site(self, other_settings='{}'):
+        registry = FakeRegistry(other_settings)
+        registry.records['plone.formats'] = FakeRecord(
+            json.dumps({'discreet': {'inline': 'span', 'classes': 'discreet'}}))
+        registry.records['plone.inline_styles'] = FakeRecord(
+            ['Bold|bold|bold'])
+        registry.records['plone.block_styles'] = FakeRecord(['Paragraph|p'])
+        return registry
+
+    def _settings(self, registry):
+        return json.loads(registry['plone.other_settings'])
+
+    def _apply(self, registry):
+        from medialog.docenttheme.tinymce_setup import apply_docent_look
+        apply_docent_look(registry)
+
+    def test_every_picker_colour_is_a_colour_of_the_theme(self):
+        import os
+        import re
+        from medialog.docenttheme import tinymce_setup
+        css = os.path.join(os.path.dirname(tinymce_setup.__file__),
+                           'theme', 'styles', 'theme.css')
+        with open(css, encoding='utf-8') as f:
+            root = f.read()
+        tokens = {m.lower() for m in re.findall(
+            r'--docent-[a-z-]+:\s*#([0-9a-fA-F]{6})\b', root)}
+        for value, name in tinymce_setup.DOCENT_COLORS:
+            self.assertIn(value.lower(), tokens,
+                          '%s (%s) is not a --docent-* colour' % (name, value))
+
+    def test_the_colour_picker_gets_the_docent_colours(self):
+        registry = self._site()
+        self._apply(registry)
+        colour_map = self._settings(registry)['color_map']
+        self.assertEqual(colour_map[:4],
+                         ['64041F', 'Docent maroon', '1F5F6E', 'Docent teal'])
+        self.assertEqual(len(colour_map) % 2, 0)
+
+    def test_the_font_list_is_inter_and_nothing_else(self):
+        registry = self._site()
+        self._apply(registry)
+        fonts = self._settings(registry)['font_family_formats']
+        self.assertTrue(fonts.startswith('Inter=Inter,'))
+        self.assertNotIn(';', fonts)
+
+    def test_raw_class_names_are_no_longer_imported_into_styles(self):
+        registry = self._site()
+        self._apply(registry)
+        self.assertNotIn('tinymce-formats.css',
+                         self._settings(registry)['importcss_file_filter'])
+
+    def test_named_styles_are_added_and_existing_ones_kept(self):
+        registry = self._site()
+        self._apply(registry)
+        formats = json.loads(registry['plone.formats'])
+        self.assertIn('discreet', formats)
+        self.assertEqual(formats['docenthighlight']['classes'],
+                         'highlight-inline')
+        self.assertEqual(registry['plone.inline_styles'],
+                         ['Bold|bold|bold', 'Highlight|docenthighlight'])
+        self.assertEqual(registry['plone.block_styles'],
+                         ['Paragraph|p', 'Callout box|docentcallout'])
+
+    def test_a_sites_own_colours_and_plugins_are_kept(self):
+        registry = self._site(json.dumps({
+            'color_map': ['000000', 'Black'],
+            'external_plugins': {'x': '/x.js'},
+        }))
+        self._apply(registry)
+        settings = self._settings(registry)
+        self.assertEqual(settings['color_map'], ['000000', 'Black'])
+        self.assertEqual(settings['external_plugins'], {'x': '/x.js'})
+        self.assertIn('font_family_formats', settings)
+
+    def test_running_it_twice_changes_nothing(self):
+        registry = self._site()
+        self._apply(registry)
+        before = {k: r.value if not isinstance(r.value, list)
+                  else list(r.value) for k, r in registry.records.items()}
+        self._apply(registry)
+        after = {k: r.value for k, r in registry.records.items()}
+        self.assertEqual(before, after)
+
+    def test_the_page_text_styles_reach_the_served_stylesheet(self):
+        import os
+        from medialog.docenttheme import tinymce_setup
+        css = os.path.join(os.path.dirname(tinymce_setup.__file__),
+                           'theme', 'styles', 'theme.min.css')
+        with open(css, encoding='utf-8') as f:
+            served = f.read()
+        self.assertIn('.mce-content-body h1,#parent-fieldname-text h1'
+                      '{font-size:26px}', served)
+        self.assertIn('.mce-content-body table th', served)

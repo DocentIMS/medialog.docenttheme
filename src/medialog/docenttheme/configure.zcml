@@ -103,6 +103,16 @@
       handler=".upgrades.upgrade_css_version_1005"
       />
 
+  <!-- The editor's pickers and Styles pulldown follow the Docent theme -->
+  <genericsetup:upgradeStep
+      source="1005"
+      destination="1006"
+      title="Docent colours, font and styles in the editor"
+      description="The editor's colour picker shows the Docent colours, its font list shows Inter, and the Styles pulldown lists named styles in place of raw class names. Adds to the site's editor settings; replaces nothing."
+      profile="medialog.docenttheme:default"
+      handler=".upgrades.upgrade_docent_editor_1006"
+      />
+
   <include package=".viewlets" />
 
   <plone:static
