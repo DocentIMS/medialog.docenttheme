@@ -113,6 +113,16 @@
       handler=".upgrades.upgrade_docent_editor_1006"
       />
 
+  <!-- Text colour and Font buttons on the editor toolbar -->
+  <genericsetup:upgradeStep
+      source="1006"
+      destination="1007"
+      title="Text colour and Font on the editor toolbar"
+      description="Adds the Text colour and Font buttons to the editor toolbar. Nothing else on the toolbar is moved or removed."
+      profile="medialog.docenttheme:default"
+      handler=".upgrades.upgrade_toolbar_colour_font_1007"
+      />
+
   <include package=".viewlets" />
 
   <plone:static

@@ -330,3 +330,38 @@ class TestDocentLookInTheEditor(unittest.TestCase):
         self.assertIn('.mce-content-body h1,#parent-fieldname-text h1'
                       '{font-size:26px}', served)
         self.assertIn('.mce-content-body table th', served)
+
+
+class TestColourAndFontButtons(unittest.TestCase):
+    """Text colour and Font go on the toolbar; nothing else moves."""
+
+    def _toolbar(self, value):
+        from medialog.docenttheme.tinymce_setup import (
+            add_colour_and_font_buttons)
+        registry = FakeRegistry()
+        registry.records['plone.toolbar'] = FakeRecord(value)
+        add_colour_and_font_buttons(registry)
+        add_colour_and_font_buttons(registry)
+        return registry['plone.toolbar']
+
+    def test_the_standard_toolbar_has_both(self):
+        from medialog.docenttheme.tinymce_setup import TOOLBAR
+        self.assertIn('forecolor', TOOLBAR.split())
+        self.assertIn('fontfamily', TOOLBAR.split())
+
+    def test_added_next_to_italic_and_styles(self):
+        self.assertEqual(
+            self._toolbar('undo redo | styles | bold italic | bullist'),
+            'undo redo | styles fontfamily | bold italic forecolor | bullist')
+
+    def test_added_at_the_end_of_a_toolbar_without_those(self):
+        self.assertEqual(self._toolbar('undo redo'),
+                         'undo redo | forecolor | fontfamily')
+
+    def test_a_toolbar_that_has_them_is_left_alone(self):
+        toolbar = 'fontfamily forecolor | undo'
+        self.assertEqual(self._toolbar(toolbar), toolbar)
+
+    def test_font_goes_after_the_styles_pulldown_under_its_old_name(self):
+        self.assertEqual(self._toolbar('styleselect | bold italic'),
+                         'styleselect fontfamily | bold italic forecolor')

@@ -34,7 +34,7 @@ logger = logging.getLogger("medialog.docenttheme")
 MENUBAR = ["edit", "table", "format", "tools", "view", "insert"]
 
 TOOLBAR = (
-    "ltr rtl | undo redo | styles | bold italic | "
+    "ltr rtl | undo redo | styles fontfamily | bold italic forecolor | "
     "alignleft aligncenter alignright alignjustify | "
     "bullist numlist outdent indent | accordion | inserttable | "
     "unlink plonelink ploneimage"
@@ -361,6 +361,37 @@ def apply_docent_look(registry):
                     logger.warning("Skipped adding Docent formats: %s", e)
     _add_lines(registry, "plone.inline_styles", DOCENT_INLINE_STYLES)
     _add_lines(registry, "plone.block_styles", DOCENT_BLOCK_STYLES)
+
+
+def add_colour_and_font_buttons(registry):
+    """Put Text colour and Font on a toolbar that does not have them.
+
+    For sites set up before the standard toolbar had them. Text colour goes
+    after italic and Font after the Styles pulldown, or at the end when the
+    site's toolbar has neither; everything else on the toolbar is left as
+    the admin has it. Does nothing the second time.
+    """
+    rec = registry.records.get("plone.toolbar")
+    if rec is None:
+        return
+    value = rec.value
+    toolbar = " ".join(value) if isinstance(value, (list, tuple)) else (
+        value or "")
+    words = toolbar.split()
+    # "styleselect" is the Styles pulldown's name on older toolbars.
+    for button, anchors in (("forecolor", ("italic",)),
+                            ("fontfamily", ("styles", "styleselect"))):
+        if button in words:
+            continue
+        after = next((a for a in anchors if a in words), None)
+        if after is not None:
+            words.insert(words.index(after) + 1, button)
+        else:
+            words.extend(["|", button] if words else [button])
+    new = " ".join(words)
+    if new != toolbar:
+        _write(registry, "plone.toolbar", new)
+        logger.info("Text colour and Font added to the editor toolbar.")
 
 
 def preset_already_applied(registry):

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from medialog.docenttheme.tinymce_setup import add_colour_and_font_buttons
 from medialog.docenttheme.tinymce_setup import add_extras_plugin
 from medialog.docenttheme.tinymce_setup import apply_docent_look
 from medialog.docenttheme.tinymce_setup import fix_mentions_plugin
@@ -109,3 +110,13 @@ def upgrade_docent_editor_1006(setup_context):
     """
     registry = getUtility(IRegistry)
     apply_docent_look(registry)
+
+
+def upgrade_toolbar_colour_font_1007(setup_context):
+    """Text colour and Font join the editor toolbar.
+
+    The pickers have offered the Docent colours and Inter since 1006, but
+    no button showed them. Adds the two buttons; moves and removes nothing.
+    """
+    registry = getUtility(IRegistry)
+    add_colour_and_font_buttons(registry)
