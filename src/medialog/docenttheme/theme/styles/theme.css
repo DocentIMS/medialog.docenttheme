@@ -15200,7 +15200,8 @@ body.col-one.col-content #portal-column-content {
 
    Headings: the generic h1 above is 3.5em, sized for a banner, and the
    page's own title is 29px. A heading inside the text has to sit below
-   the title, so the scale starts at 26px. A site's Style Settings
+   the title, so the scale starts at 26px. They are the Docent maroon
+   (--docent-brand), the user's choice, 8 Dec 2026. A site's Style Settings
    (@@docent-content.css) still win when an admin sets a size there.
 
    Tables: the heading row is the one every table on a page gets from
@@ -15215,7 +15216,7 @@ body.col-one.col-content #portal-column-content {
 .mce-content-body h4, #parent-fieldname-text h4,
 .mce-content-body h5, #parent-fieldname-text h5,
 .mce-content-body h6, #parent-fieldname-text h6 {
-  color: var(--docent-ink);
+  color: var(--docent-brand);
   font-family: var(--docent-font);
   font-weight: 600;
   line-height: 1.3;
