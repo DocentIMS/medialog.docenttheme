@@ -5,6 +5,9 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- Headings inside page text are the Docent maroon, in the editor and on
+  the finished page. [docentims]
+
 - Text colour and Font are on the editor toolbar, so the Docent colours
   and Inter can be picked. New sites get them in the standard toolbar;
   existing sites run the upgrade step (profile 1007), which adds the two

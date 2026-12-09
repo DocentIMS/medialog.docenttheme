@@ -330,6 +330,8 @@ class TestDocentLookInTheEditor(unittest.TestCase):
         self.assertIn('.mce-content-body h1,#parent-fieldname-text h1'
                       '{font-size:26px}', served)
         self.assertIn('.mce-content-body table th', served)
+        self.assertIn('#parent-fieldname-text h6{color:var(--docent-brand)',
+                      served)
 
 
 class TestColourAndFontButtons(unittest.TestCase):
