@@ -120,3 +120,14 @@ def upgrade_toolbar_colour_font_1007(setup_context):
     """
     registry = getUtility(IRegistry)
     add_colour_and_font_buttons(registry)
+
+
+def upgrade_heading_names_1008(setup_context):
+    """"Heading 1" in the Styles pulldown, and no custom colour.
+
+    Renames Plone's stock "Header 1..6" style titles and takes the
+    "custom colour" entry off the colour picker. A site's own titles and
+    an existing custom_colors setting are left alone.
+    """
+    registry = getUtility(IRegistry)
+    apply_docent_look(registry)

@@ -5,6 +5,11 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- The Styles pulldown says "Heading 1" to "Heading 6" in place of Plone's
+  "Header", and the colour picker no longer offers a custom colour, so only
+  the Docent colours can be picked. Existing sites: upgrade step, profile
+  1008. [docentims]
+
 - Headings inside page text are the Docent maroon, in the editor and on
   the finished page. [docentims]
 
