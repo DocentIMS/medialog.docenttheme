@@ -121,6 +121,9 @@ NO_IMPORTED_STYLES = "docent-no-imported-styles"
 DOCENT_EDITOR_SETTINGS = {
     "color_map": [part for pair in DOCENT_COLORS for part in pair],
     "color_cols": 5,
+    # No "custom colour" entry at the foot of the picker: it is the one way
+    # left to choose a colour that is not the theme's.
+    "custom_colors": False,
     "font_family_formats": DOCENT_FONTS,
     "importcss_file_filter": NO_IMPORTED_STYLES,
 }
@@ -325,6 +328,32 @@ def _add_lines(registry, name, lines):
             logger.warning("Skipped adding Docent styles to %s: %s", name, e)
 
 
+def rename_headers_to_headings(registry):
+    """The Styles pulldown says "Heading 1", not Plone's "Header 1".
+
+    Only the stock titles are renamed; a title a site has changed to
+    something of its own is left as it is.
+    """
+    rec = registry.records.get("plone.header_styles")
+    if rec is None:
+        return
+    current = list(rec.value or [])
+    renamed = []
+    for line in current:
+        parts = line.split("|")
+        if (len(parts) >= 2 and parts[1].strip() in
+                ("h1", "h2", "h3", "h4", "h5", "h6")
+                and parts[0].strip() == "Header " + parts[1].strip()[1]):
+            parts[0] = "Heading " + parts[1].strip()[1]
+            line = "|".join(parts)
+        renamed.append(line)
+    if renamed != current:
+        try:
+            registry["plone.header_styles"] = renamed
+        except Exception as e:
+            logger.warning("Skipped renaming the heading styles: %s", e)
+
+
 def apply_docent_look(registry):
     """Give the editor's pickers the Docent colours, font and styles.
 
@@ -361,6 +390,7 @@ def apply_docent_look(registry):
                     logger.warning("Skipped adding Docent formats: %s", e)
     _add_lines(registry, "plone.inline_styles", DOCENT_INLINE_STYLES)
     _add_lines(registry, "plone.block_styles", DOCENT_BLOCK_STYLES)
+    rename_headers_to_headings(registry)
 
 
 def add_colour_and_font_buttons(registry):

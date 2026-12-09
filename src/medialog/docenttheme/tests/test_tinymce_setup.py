@@ -367,3 +367,42 @@ class TestColourAndFontButtons(unittest.TestCase):
     def test_font_goes_after_the_styles_pulldown_under_its_old_name(self):
         self.assertEqual(self._toolbar('styleselect | bold italic'),
                          'styleselect fontfamily | bold italic forecolor')
+
+
+class TestHeadingNamesAndNoCustomColour(unittest.TestCase):
+
+    def _site(self, headers, other_settings='{}'):
+        registry = FakeRegistry(other_settings)
+        registry.records['plone.header_styles'] = FakeRecord(headers)
+        return registry
+
+    def _apply(self, registry):
+        from medialog.docenttheme.tinymce_setup import apply_docent_look
+        apply_docent_look(registry)
+        apply_docent_look(registry)
+
+    def test_header_becomes_heading(self):
+        registry = self._site(['Header 1|h1', 'Header 6|h6'])
+        self._apply(registry)
+        self.assertEqual(registry['plone.header_styles'],
+                         ['Heading 1|h1', 'Heading 6|h6'])
+
+    def test_a_sites_own_title_is_kept(self):
+        registry = self._site(['Big title|h1', 'Header 2|h2|icon'])
+        self._apply(registry)
+        self.assertEqual(registry['plone.header_styles'],
+                         ['Big title|h1', 'Heading 2|h2|icon'])
+
+    def test_the_picker_offers_no_custom_colour(self):
+        registry = self._site(['Header 1|h1'])
+        self._apply(registry)
+        settings = json.loads(registry['plone.other_settings'])
+        self.assertIs(settings['custom_colors'], False)
+
+    def test_a_site_that_already_has_docent_colours_gets_it_too(self):
+        registry = self._site(
+            ['Header 1|h1'], json.dumps({'color_map': ['000000', 'Black']}))
+        self._apply(registry)
+        settings = json.loads(registry['plone.other_settings'])
+        self.assertIs(settings['custom_colors'], False)
+        self.assertEqual(settings['color_map'], ['000000', 'Black'])
