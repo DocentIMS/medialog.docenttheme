@@ -123,7 +123,7 @@ h2.sit_tit {
        is worth reading once and then ignoring - so it takes the colour of
        the mark beside it rather than being another grey, and sits light
        enough not to compete with the fields under it. */
-    color: #8B6914;
+    color: var(--docent-logo-brown, #876102);
     font-size: 1.05rem;
     font-weight: 400;
     letter-spacing: 0.01em;
@@ -143,7 +143,7 @@ h2.sit_tit {
 .template-action_items #content h1.documentFirstHeading,
 .template-edit #content h1.documentFirstHeading,
 .viewpermission-add-portal-content #content h1.documentFirstHeading {
-    color: #8B6914 !important;
+    color: var(--docent-logo-brown, #876102) !important;
     font-size: 1.05rem !important;
     font-weight: 400 !important;
 }

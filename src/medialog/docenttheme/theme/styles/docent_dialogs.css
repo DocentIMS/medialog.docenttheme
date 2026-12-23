@@ -25,7 +25,7 @@
        add_form.css. --docent-accent is set per site by css-viewlet.pt in
        DocentIMS.ActionItems; the fallback here matches that file's. */
     --docent-dialog-head: var(--docent-surface-cream, #f9f2e8);
-    --docent-dialog-ink: #8B6914;
+    --docent-dialog-ink: var(--docent-logo-brown, #876102);
     --docent-dialog-card: var(--docent-surface, #ffffff);
     --docent-dialog-rule: var(--docent-border, #dfd9d1);
     --docent-dialog-radius: 7px;
@@ -182,7 +182,7 @@ dialog.transition-note-dialog:has(.docent-dialog),
 .docent-dialog-foot .transition-note-cancel {
     background: var(--docent-surface);
     border-color: var(--docent-line, var(--docent-border));
-    color: var(--docent-dialog-ink, #8B6914);
+    color: var(--docent-dialog-ink, #876102);
 }
 
 .docent-dialog-foot .btn-secondary:hover,

@@ -5,6 +5,10 @@ Changelog
 1.0a1 (unreleased)
 ------------------
 
+- The title of a form or dialog takes the logo brown from the palette
+  (``--docent-logo-brown``, #876102) in place of a brown typed here
+  (#8B6914). [docentims]
+
 - The Styles pulldown says "Heading 1" to "Heading 6" in place of Plone's
   "Header", and the colour picker no longer offers a custom colour, so only
   the Docent colours can be picked. Existing sites: upgrade step, profile
