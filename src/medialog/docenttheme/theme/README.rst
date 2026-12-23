@@ -22,7 +22,7 @@ to a simpler minifier of its own.
 
 The form title bar (``h1.documentFirstHeading`` on add and edit forms) is
 styled in ``add_form.css`` by body class, so every form gets it without
-any markup of its own: Inter, 1.05rem, weight 400, ``#8B6914`` on
+any markup of its own: Inter, 1.05rem, weight 400, the logo brown (``--docent-logo-brown``, ``#876102``) on
 ``--docent-surface-cream``. Those three text properties carry ``!important``
 from inside ``#content`` because a site's Style Settings
 (``@@docent-content.css``) set every ``#content h1`` with ``!important``.
