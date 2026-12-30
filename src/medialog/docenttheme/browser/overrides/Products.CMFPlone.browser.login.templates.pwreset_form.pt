@@ -17,7 +17,8 @@
   "My user name is" field with that value and lock it (readonly), so the
   invitee does not have to know / retype their own username.
 
-  Only the userid/email field differs from upstream.
+  The userid/email field differs from upstream, and the button carries
+  the Docent button classes (ai-btn, from DocentIMS.ActionItems).
 
   It used to read request/userid and go readonly when that was present. That
   left the self-service "forgot password" flow with an EMPTY box, because
@@ -32,11 +33,8 @@
   there is no usable token the box stays visible and editable, since the
   visitor then has to identify themselves.
 
-  NOTE: DocentIMS.ActionItems ships a jbot override of this same Plone
-  template. Both are layer-gated and only one can win; on a themed project
-  site it is this one. Keep the two in step - a fix applied to only one of
-  them renders to nothing, which is exactly how the autofill bug survived
-  three rounds of "fixes".
+  This is the only override of the template: DocentIMS.ActionItems had a
+  second copy that no site loaded, removed in its #956.
 -->
 
 <metal:custom_title fill-slot="content-title">
@@ -176,7 +174,7 @@
                         <div class="label">&nbsp;</div>
 
                         <div class="mb-3 field">
-                            <button class="btn btn-primary"
+                            <button class="btn btn-primary ai-btn ai-btn-primary"
                                 type="submit"
                                 value="Set my password"
                                 i18n:attributes="value">
